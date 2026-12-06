@@ -19,7 +19,7 @@
     --bad: #d6334f;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; height: 100%; overflow-x: hidden; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: linear-gradient(180deg, #ffe3ee 0%, var(--bg) 60%);
@@ -81,6 +81,27 @@
   .verdict .date { font-size: 2rem; font-weight: 800; color: var(--accent); margin: 8px 0 4px; }
   .verdict p { margin: 6px 0; }
   .ghost { background: transparent; color: var(--accent); box-shadow: none; border: 2px solid var(--line); }
+
+  /* Blood fill */
+  main { position: relative; z-index: 1; }
+  #blood {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 0;
+    background: linear-gradient(180deg, #b0001e 0%, #7a0012 100%);
+    z-index: 0; pointer-events: none;
+  }
+  #blood.rise { animation: rise 3s cubic-bezier(.45,.05,.35,1) forwards; }
+  @keyframes rise { to { height: 115dvh; } }
+  #blood svg { position: absolute; left: 0; bottom: 100%; width: 200%; height: 40px; margin-bottom: -1px; animation: wave 1.6s linear infinite; }
+  @keyframes wave { to { transform: translateX(-50%); } }
+  .drip {
+    position: fixed; top: -10px; width: 10px; border-radius: 0 0 6px 6px;
+    background: #b0001e; z-index: 0; pointer-events: none;
+    animation: drip 2.4s ease-in forwards;
+  }
+  @keyframes drip { from { height: 0; } to { height: 45vh; } }
+  body.bloody header h1, body.bloody header h1 span, body.bloody .sub { color: #fff; transition: color .6s; }
+  body.bloody .progress { opacity: 0; transition: opacity .6s; }
+  .card.late { animation: pop .5s ease 2.6s both; }
 </style>
 </head>
 <body>
@@ -92,6 +113,7 @@
   <div class="progress"><div id="bar"></div></div>
   <section id="stage"></section>
 </main>
+<div id="blood"><svg viewBox="0 0 200 20" preserveAspectRatio="none"><path fill="#b0001e" d="M0 10 Q12.5 0 25 10 T50 10 T75 10 T100 10 T125 10 T150 10 T175 10 T200 10 V20 H0 Z"/></svg></div>
 
 <script>
 const QUESTIONS = [
@@ -173,16 +195,37 @@ function render() {
   });
 }
 
+function bleed(on) {
+  const blood = document.getElementById("blood");
+  document.querySelectorAll(".drip").forEach(d => d.remove());
+  blood.classList.remove("rise");
+  document.body.classList.remove("bloody");
+  if (!on) return;
+  void blood.offsetWidth;
+  blood.classList.add("rise");
+  [8, 23, 41, 58, 74, 90].forEach((x, n) => {
+    const d = document.createElement("div");
+    d.className = "drip";
+    d.style.left = x + "vw";
+    d.style.width = (6 + (n * 7) % 9) + "px";
+    d.style.animationDelay = (n * 0.15) + "s";
+    document.body.appendChild(d);
+  });
+  setTimeout(() => document.body.classList.add("bloody"), 1800);
+  if (navigator.vibrate) navigator.vibrate([60, 80, 60, 80, 200]);
+}
+
 function verdict() {
+  bleed(true);
   stage.innerHTML = `
-    <div class="card verdict">
+    <div class="card verdict late">
       <div class="orb">🔮</div>
       <div class="label">The verdict is in. You will have your period on</div>
       <div class="date">6 Dec 2026</div>
       <p>The stars have spoken. 🌙</p>
       <button class="btn ghost" id="again">Take it again</button>
     </div>`;
-  document.getElementById("again").addEventListener("click", () => { i = 0; render(); });
+  document.getElementById("again").addEventListener("click", () => { bleed(false); i = 0; render(); });
 }
 
 render();
